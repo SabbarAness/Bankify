@@ -4,15 +4,12 @@ import com.mycompany.bankify.shared.BankService;
 import com.mycompany.bankify.shared.Client;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
-import java.awt.Font;
 import java.rmi.registry.LocateRegistry;
 import java.rmi.registry.Registry;
 import javax.swing.JButton;
 import javax.swing.JFrame;
-import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 
 public class ClientMain extends JFrame {
@@ -24,7 +21,7 @@ public class ClientMain extends JFrame {
 
     private LoginPanel loginPanel;
     private RegisterPanel registerPanel;
-    private JLabel dashboardPlaceholderLabel;
+    private JPanel dashboardScreen;
 
     public ClientMain() {
         setTitle("Bankify - E-Banking");
@@ -37,21 +34,8 @@ public class ClientMain extends JFrame {
         loginPanel = new LoginPanel(this);
         registerPanel = new RegisterPanel(this);
 
-        // Temporary Dashboard placeholder for Turn 2 (Turn 3 replaces this with DashboardPanel)
-        JPanel dashboardPlaceholder = new JPanel(new BorderLayout());
-        dashboardPlaceholderLabel = new JLabel("", SwingConstants.CENTER);
-        dashboardPlaceholderLabel.setFont(new Font("SansSerif", Font.BOLD, 16));
-        JButton logoutBtn = new JButton("Logout");
-        logoutBtn.addActionListener(e -> {
-            currentClient = null;
-            showScreen("LOGIN");
-        });
-        dashboardPlaceholder.add(dashboardPlaceholderLabel, BorderLayout.CENTER);
-        dashboardPlaceholder.add(logoutBtn, BorderLayout.SOUTH);
-
         mainContainer.add(loginPanel, "LOGIN");
         mainContainer.add(registerPanel, "REGISTER");
-        mainContainer.add(dashboardPlaceholder, "DASHBOARD");
 
         add(mainContainer);
         showScreen("LOGIN");
@@ -84,13 +68,30 @@ public class ClientMain extends JFrame {
 
     public void onLoginSuccess(Client client) {
         this.currentClient = client;
-        dashboardPlaceholderLabel.setText(
-            "Welcome, " + client.getFullName() + " | Account: " + client.getAccountNumber() + " | Balance: " + client.getBalance() + " DZD"
-        );
+        if (dashboardScreen != null) {
+            mainContainer.remove(dashboardScreen);
+        }
+        dashboardScreen = buildDashboardScreen(client.getAccountNumber());
+        mainContainer.add(dashboardScreen, "DASHBOARD");
+        mainContainer.revalidate();
         showScreen("DASHBOARD");
+    }
+
+    private JPanel buildDashboardScreen(String accountNumber) {
+        JPanel wrapper = new JPanel(new BorderLayout());
+        wrapper.add(new DashboardPanel(bankService, accountNumber), BorderLayout.CENTER);
+
+        JButton logoutBtn = new JButton("Logout");
+        logoutBtn.addActionListener(e -> {
+            currentClient = null;
+            showScreen("LOGIN");
+        });
+        wrapper.add(logoutBtn, BorderLayout.SOUTH);
+        return wrapper;
     }
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> new ClientMain().setVisible(true));
     }
 }
+
