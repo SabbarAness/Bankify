@@ -1,22 +1,29 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.mycompany.bankify.shared;
 
 import java.rmi.Remote;
 import java.rmi.RemoteException;
+import java.util.List;
+import java.util.Map;
 
-/**
- *
- * @author aness
- */
 public interface BankService extends Remote {
-    // to check if swing -> rmi -> interface works
+
     String ping() throws RemoteException;
-    //returns the 14 digits generated number
-    String register(String fullName,String email,int age,double salary,String password) throws RemoteException;
-    //sign in validation
-    Client login(String accountNumber,String password) throws RemoteException;
-    
+
+    String register(String fullName, String email, int age, double salary, String password) throws RemoteException;
+
+    Client login(String accountNumber, String password) throws RemoteException;
+
+    // Tour 3
+    Client getClientInfo(String accountNumber) throws RemoteException;
+
+    List<Transaction> getStatement(String accountNumber) throws RemoteException;
+
+    double deposit(String accountNumber, double amount) throws RemoteException;
+
+    double withdraw(String accountNumber, double amount) throws RemoteException;
+
+    // Tour 4
+    void transfer(String fromAccount, String toAccount, double amount) throws RemoteException;
+
+    Map<String, Double> getExchangeRates() throws RemoteException;
 }
