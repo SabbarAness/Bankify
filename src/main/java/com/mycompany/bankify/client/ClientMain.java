@@ -71,15 +71,15 @@ public class ClientMain extends JFrame {
         if (dashboardScreen != null) {
             mainContainer.remove(dashboardScreen);
         }
-        dashboardScreen = buildDashboardScreen(client.getAccountNumber());
+        dashboardScreen = buildDashboardScreen(client);
         mainContainer.add(dashboardScreen, "DASHBOARD");
         mainContainer.revalidate();
         showScreen("DASHBOARD");
     }
 
-    private JPanel buildDashboardScreen(String accountNumber) {
+    private JPanel buildDashboardScreen(Client client) {
         JPanel wrapper = new JPanel(new BorderLayout());
-        wrapper.add(new DashboardPanel(bankService, accountNumber), BorderLayout.CENTER);
+        wrapper.add(new DashboardPanel(bankService, client), BorderLayout.CENTER);
 
         JButton logoutBtn = new JButton("Logout");
         logoutBtn.addActionListener(e -> {

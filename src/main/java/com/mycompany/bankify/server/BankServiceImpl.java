@@ -3,6 +3,7 @@ package com.mycompany.bankify.server;
 import com.mycompany.bankify.shared.BankService;
 import com.mycompany.bankify.shared.Client;
 import com.mycompany.bankify.shared.Transaction;
+import com.mycompany.bankify.shared.Loan;
 import java.rmi.RemoteException;
 import java.rmi.server.UnicastRemoteObject;
 import java.sql.Connection;
@@ -304,4 +305,118 @@ public class BankServiceImpl extends UnicastRemoteObject implements BankService 
             }
         }
     }
+    @Override
+public Loan requestLoan(String accountNumber, double amount, int durationMonths) throws RemoteException {
+    if (amount <= 0 || durationMonths <= 0) {
+        throw new RemoteException("Loan amount and duration must be greater than zero.");
+    }
+
+    String clientSql = "SELECT age, salary FROM clients WHERE account_number = ?";
+    String insertLoanSql = "INSERT INTO loans (account_number, amount, duration_months, monthly_payment, status) "
+                         + "VALUES (?, ?, ?, ?, ?) RETURNING id, created_at";
+    String creditBalanceSql = "UPDATE clients SET balance = balance + ? WHERE account_number = ?";
+    String insertTxSql = "INSERT INTO transactions (account_number, type, amount, description) VALUES (?, 'DEPOSIT', ?, ?)";
+
+    try (Connection conn = Database.getConnection()) {
+        conn.setAutoCommit(false);
+
+        try {
+            // 1. Fetch client's real age and salary from PostgreSQL
+            int age;
+            double salary;
+            try (PreparedStatement ps = conn.prepareStatement(clientSql)) {
+                ps.setString(1, accountNumber);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next()) {
+                        throw new RemoteException("Client account not found.");
+                    }
+                    age = rs.getInt("age");
+                    salary = rs.getDouble("salary");
+                }
+            }
+
+            // 2. Calculate monthly payment (0% interest)
+            double monthlyPayment = Math.round((amount / durationMonths) * 100.0) / 100.0;
+
+            // 3. Evaluate rules: max 30% of salary & age <= 65 at end of loan
+            double maxMonthlyAllowed = salary * 0.30;
+            double ageAtEndOfLoan = age + (durationMonths / 12.0);
+            boolean isApproved = (age >= 18) && (ageAtEndOfLoan <= 65.0) && (monthlyPayment <= maxMonthlyAllowed);
+            String status = isApproved ? "APPROVED" : "REJECTED";
+
+            // 4. Record the loan request (whether approved or rejected)
+            int loanId;
+            java.sql.Timestamp createdAt;
+            try (PreparedStatement ps = conn.prepareStatement(insertLoanSql)) {
+                ps.setString(1, accountNumber);
+                ps.setDouble(2, amount);
+                ps.setInt(3, durationMonths);
+                ps.setDouble(4, monthlyPayment);
+                ps.setString(5, status);
+                try (ResultSet rs = ps.executeQuery()) {
+                    rs.next();
+                    loanId = rs.getInt("id");
+                    createdAt = rs.getTimestamp("created_at");
+                }
+            }
+
+            // 5. If approved, disburse funds into balance and log transaction
+            if (isApproved) {
+                try (PreparedStatement psBal = conn.prepareStatement(creditBalanceSql);
+                     PreparedStatement psTx = conn.prepareStatement(insertTxSql)) {
+                    psBal.setDouble(1, amount);
+                    psBal.setString(2, accountNumber);
+                    psBal.executeUpdate();
+
+                    psTx.setString(1, accountNumber);
+                    psTx.setDouble(2, amount);
+                    psTx.setString(3, "Bank credit approved (#" + loanId + ")");
+                    psTx.executeUpdate();
+                }
+            }
+
+            conn.commit();
+            return new Loan(loanId, accountNumber, amount, durationMonths, monthlyPayment, status, createdAt);
+
+        } catch (Exception ex) {
+            conn.rollback();
+            throw ex;
+        } finally {
+            conn.setAutoCommit(true);
+        }
+    } catch (SQLException e) {
+        throw new RemoteException("Loan processing error: " + e.getMessage());
+    }
 }
+@Override
+public List<Loan> getLoans(String accountNumber) throws RemoteException {
+    String sql = "SELECT id, account_number, amount, duration_months, monthly_payment, status, created_at "
+               + "FROM loans WHERE account_number = ? ORDER BY created_at DESC, id DESC";
+    List<Loan> list = new ArrayList<>();
+
+    try (Connection conn = Database.getConnection();
+         PreparedStatement ps = conn.prepareStatement(sql)) {
+        ps.setString(1, accountNumber);
+        try (ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                list.add(new Loan(
+                    rs.getInt("id"),
+                    rs.getString("account_number"),
+                    rs.getDouble("amount"),
+                    rs.getInt("duration_months"),
+                    rs.getDouble("monthly_payment"),
+                    rs.getString("status"),
+                    rs.getTimestamp("created_at")
+                ));
+            }
+        }
+        return list;
+    } catch (SQLException e) {
+        throw new RemoteException("Failed to fetch loans: " + e.getMessage());
+    }
+}
+
+}
+
+
+   

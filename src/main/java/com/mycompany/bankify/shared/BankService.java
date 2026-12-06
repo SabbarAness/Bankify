@@ -26,4 +26,7 @@ public interface BankService extends Remote {
     void transfer(String fromAccount, String toAccount, double amount) throws RemoteException;
 
     Map<String, Double> getExchangeRates() throws RemoteException;
+    
+    Loan requestLoan(String accountNumber,double amount,int durationMonths) throws RemoteException;
+    List<Loan> getLoans(String accountNumber) throws RemoteException;
 }

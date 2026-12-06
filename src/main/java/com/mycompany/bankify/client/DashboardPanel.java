@@ -41,9 +41,10 @@ public class DashboardPanel extends JPanel {
     private final JTextField amountField = new JTextField(10);
     private final JLabel messageLabel = new JLabel(" ");
 
-    public DashboardPanel(BankService bank, String accountNumber) {
+    public DashboardPanel(BankService bank,Client client) {
+        
         this.bank = bank;
-        this.accountNumber = accountNumber;
+        this.accountNumber = client.getAccountNumber();
 
         setLayout(new BorderLayout());
         JTabbedPane tabs = new JTabbedPane();
@@ -51,6 +52,7 @@ public class DashboardPanel extends JPanel {
         tabs.addTab("Deposit / Withdraw", buildOperationsTab());
         tabs.addTab("Transfer", new TransferPanel(bank, accountNumber, this::refresh));
         tabs.addTab("Exchange Rates", new ExchangeRatePanel(bank));
+        tabs.addTab("Credit / Loan", new LoanPanel(bank, client, this::refresh));
         add(tabs, BorderLayout.CENTER);
 
         refresh();
