@@ -46,27 +46,30 @@ public class TransferPanel extends JPanel {
         add(messageLabel, BorderLayout.CENTER);
     }
 
-    private void doTransfer() {
-        String recipient = recipientField.getText().trim();
-        if (!recipient.matches("\\d{14}")) {
-            showError("The recipient account must contain exactly 14 digits.");
-            return;
-        }
-        try {
-            double amount = Double.parseDouble(amountField.getText().trim().replace(',', '.'));
-            bank.transfer(accountNumber, recipient, amount);
-
-            messageLabel.setForeground(new Color(0, 128, 0));
-            messageLabel.setText("Transfer of " + amount + " sent to " + recipient + ".");
-            recipientField.setText("");
-            amountField.setText("");
-            onSuccess.run();
-        } catch (NumberFormatException e) {
-            showError("Please enter a valid amount.");
-        } catch (RemoteException e) {
-            showError(e.getMessage());
-        }
+   private void doTransfer() {
+    String recipient = recipientField.getText().trim();
+    if (!Validator.isAccountNumber(this, recipient)) {
+        return;
     }
+    if (recipient.equals(accountNumber)) {
+        Validator.showError(this, "You cannot transfer money to your own account.");
+        return;
+    }
+    Double amount = Validator.parseAmount(this, amountField.getText());
+    if (amount == null) {
+        return;
+    }
+    try {
+        bank.transfer(accountNumber, recipient, amount);
+        messageLabel.setForeground(new Color(0, 128, 0));
+        messageLabel.setText("Transfer of " + amount + " sent to " + recipient + ".");
+        recipientField.setText("");
+        amountField.setText("");
+        onSuccess.run();
+    } catch (RemoteException e) {
+        showError(e.getMessage());
+    }
+}
 
     private void showError(String message) {
         messageLabel.setForeground(Color.RED);
@@ -74,4 +77,5 @@ public class TransferPanel extends JPanel {
         JOptionPane.showMessageDialog(this, message, "Error", JOptionPane.ERROR_MESSAGE);
     }
 }
+
 
