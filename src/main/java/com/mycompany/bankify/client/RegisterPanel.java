@@ -61,6 +61,23 @@ public class RegisterPanel extends JPanel {
                     JOptionPane.showMessageDialog(this, "You must be at least 18 years old.");
                     return;
                 }
+                
+                if (age > 100) {
+    JOptionPane.showMessageDialog(this, "Please enter a valid age.");
+    return;
+}
+if (salary < 0) {
+    JOptionPane.showMessageDialog(this, "The salary cannot be negative.");
+    return;
+}
+if (!email.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
+    JOptionPane.showMessageDialog(this, "Please enter a valid email address.");
+    return;
+}
+if (password.length() < 4) {
+    JOptionPane.showMessageDialog(this, "The password must contain at least 4 characters.");
+    return;
+}
 
                 String newAccountNumber = app.getBankService().register(fullName, email, age, salary, password);
 
