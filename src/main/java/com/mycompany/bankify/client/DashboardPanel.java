@@ -93,23 +93,24 @@ public class DashboardPanel extends JPanel {
     }
 
     private void doOperation(boolean isDeposit) {
-        try {
-            double amount = Double.parseDouble(amountField.getText().trim().replace(',', '.'));
-            if (isDeposit) {
-                bank.deposit(accountNumber, amount);
-            } else {
-                bank.withdraw(accountNumber, amount);
-            }
-            messageLabel.setForeground(new Color(0, 128, 0));
-            messageLabel.setText((isDeposit ? "Deposit" : "Withdrawal") + " of " + amount + " completed.");
-            amountField.setText("");
-            refresh();
-        } catch (NumberFormatException e) {
-            showError("Please enter a valid amount.");
-        } catch (RemoteException e) {
-            showError(e.getMessage());
-        }
+    Double amount = Validator.parseAmount(this, amountField.getText());
+    if (amount == null) {
+        return;
     }
+    try {
+        if (isDeposit) {
+            bank.deposit(accountNumber, amount);
+        } else {
+            bank.withdraw(accountNumber, amount);
+        }
+        messageLabel.setForeground(new Color(0, 128, 0));
+        messageLabel.setText((isDeposit ? "Deposit" : "Withdrawal") + " of " + amount + " completed.");
+        amountField.setText("");
+        refresh();
+    } catch (RemoteException e) {
+        showError(e.getMessage());
+    }
+}
 
     public void refresh() {
         try {
@@ -139,4 +140,5 @@ public class DashboardPanel extends JPanel {
         JOptionPane.showMessageDialog(this, message, "Error", JOptionPane.ERROR_MESSAGE);
     }
 }
+
 
